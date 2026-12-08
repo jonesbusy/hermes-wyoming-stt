@@ -1,13 +1,13 @@
-"""Minimal async Wyoming ASR client."""
+"""Minimal async Wyoming ASR client (stdlib only, so it loads inside Hermes's own Python)."""
 
 from __future__ import annotations
 
 import asyncio
+import json
+from typing import Any
 from urllib.parse import urlparse
 
-from wyoming.asr import Transcribe, Transcript
-from wyoming.audio import AudioChunk, AudioStart, AudioStop
-from wyoming.client import AsyncTcpClient
+PROTOCOL_VERSION = "1.5.4"
 
 
 class WyomingError(Exception):
@@ -29,28 +29,59 @@ def parse_uri(uri: str) -> tuple[str, int]:
     return parsed.hostname, port
 
 
+async def write_event(
+    writer: asyncio.StreamWriter,
+    type_: str,
+    data: dict[str, Any] | None = None,
+    payload: bytes = b"",
+) -> None:
+    """Header JSON line, then optional data JSON bytes, then optional payload bytes."""
+    header: dict[str, Any] = {"type": type_, "version": PROTOCOL_VERSION}
+    data_bytes = json.dumps(data, ensure_ascii=False).encode() if data else b""
+    if data_bytes:
+        header["data_length"] = len(data_bytes)
+    if payload:
+        header["payload_length"] = len(payload)
+    writer.write(json.dumps(header, ensure_ascii=False).encode() + b"\n" + data_bytes + payload)
+    await writer.drain()
+
+
+async def read_event(reader: asyncio.StreamReader) -> tuple[str, dict[str, Any]] | None:
+    """Return (type, data) of the next event, or None when the stream ends. Payload is skipped."""
+    line = await reader.readline()
+    if not line:
+        return None
+    header = json.loads(line)
+    data = header.get("data") or {}
+    if header.get("data_length"):
+        data.update(json.loads(await reader.readexactly(header["data_length"])))
+    if header.get("payload_length"):
+        await reader.readexactly(header["payload_length"])
+    return header["type"], data
+
+
 async def _run(
     host: str, port: int, pcm: bytes, language: str | None, rate: int, width: int, channels: int
 ) -> str:
-    client = AsyncTcpClient(host, port)
-    await client.connect()
+    reader, writer = await asyncio.open_connection(host, port)
     try:
-        await client.write_event(Transcribe(language=language).event())
-        await client.write_event(AudioStart(rate=rate, width=width, channels=channels).event())
+        await write_event(writer, "transcribe", {"language": language} if language else None)
+        fmt = {"rate": rate, "width": width, "channels": channels}
+        await write_event(writer, "audio-start", fmt)
         step = rate * width * channels  # 1 second per chunk
         for i in range(0, len(pcm), step):
-            chunk = AudioChunk(rate=rate, width=width, channels=channels, audio=pcm[i : i + step])
-            await client.write_event(chunk.event())
-        await client.write_event(AudioStop().event())
+            await write_event(writer, "audio-chunk", fmt, pcm[i : i + step])
+        await write_event(writer, "audio-stop")
         while True:
-            event = await client.read_event()
+            event = await read_event(reader)
             if event is None:
                 raise WyomingError("connection closed before transcript")
-            if Transcript.is_type(event.type):
-                return Transcript.from_event(event).text.strip()
+            if event[0] == "transcript":
+                return str(event[1].get("text", "")).strip()
     finally:
+        writer.close()
         try:
-            await client.disconnect()
+            await writer.wait_closed()
         except OSError:
             pass
 

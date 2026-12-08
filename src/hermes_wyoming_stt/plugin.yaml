@@ -1,0 +1,20 @@
+name: wyoming-stt
+label: Wyoming STT
+kind: backend
+version: 0.1.0
+author: Valentin Delaye
+homepage: https://github.com/jonesbusy/hermes-wyoming-stt
+description: >
+  Speech-to-text backend that sends audio to a Wyoming ASR server
+  (e.g. wyoming-faster-whisper). Select it with stt.provider: wyoming.
+provides_tools: []
+provides_hooks: []
+optional_env:
+  - name: WYOMING_STT_URI
+    description: "Wyoming server URI (default: tcp://127.0.0.1:10300); overrides stt.wyoming.uri"
+    prompt: "Wyoming STT server URI"
+    password: false
+  - name: WYOMING_STT_TIMEOUT
+    description: "Request timeout in seconds (default: 30); overrides stt.wyoming.timeout"
+    prompt: "Wyoming STT timeout (seconds)"
+    password: false

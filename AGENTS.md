@@ -1,6 +1,7 @@
 # AGENTS.md
 
-Python client that sends audio files to a Wyoming speech-to-text server and returns a transcript.
+Python client that sends audio files to a Wyoming speech-to-text server and returns a transcript,
+packaged as a Hermes STT plugin (`src/hermes_wyoming_stt/` is the plugin directory).
 Usage and configuration: see [README.md](README.md).
 
 ## Commands
@@ -15,12 +16,15 @@ WYOMING_STT_LIVE=1 .venv/bin/python -m pytest -q tests/test_live.py  # live test
 
 ## Hard rules
 
-- Do not push or add remotes without the owner's explicit approval.
-- No Hermes integration (imports, `plugin.yaml`, `register()`) until the owner approves.
+- Do not push without the owner's explicit approval.
+- Runtime code stays stdlib-only: the plugin runs in Hermes's own (Nix) Python. `wyoming` is a
+  dev dependency for the test fake server only.
+- Import Hermes modules lazily (only in `hermes.py`), so the CLI works without Hermes.
 - No secrets, tokens, or machine-local paths in committed files.
 - Python >= 3.11.
 
-## Planned Hermes shape
+## Hermes contract
 
-A future Hermes plugin would wrap `bridge.WyomingSTTProvider`; the result envelope
-`{success, transcript, provider, error}` is fixed and must not change.
+`hermes.py` registers a `TranscriptionProvider` named `wyoming` that wraps
+`bridge.WyomingSTTProvider`. The result envelope `{success, transcript, provider, error}` is
+fixed and must not change. `is_available()` must not make network calls.

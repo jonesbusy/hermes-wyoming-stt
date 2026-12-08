@@ -2,11 +2,9 @@
 
 A thin [Wyoming](https://github.com/OHF-Voice/wyoming) speech-to-text client: it sends an audio
 file to a running Wyoming ASR server (e.g. faster-whisper) and returns the transcript.
+It is also a Hermes STT plugin (provider `wyoming`).
 
-## Status
-
-- Not pushed; no remote yet.
-- Not integrated with Hermes yet.
+The runtime has no third-party dependencies, so the plugin loads inside Hermes's own Python.
 
 ## Requirements
 
@@ -34,6 +32,27 @@ file to a running Wyoming ASR server (e.g. faster-whisper) and returns the trans
 
 Explicit arguments override environment variables.
 
+## Hermes plugin
+
+`src/hermes_wyoming_stt/` is the plugin directory (`plugin.yaml` + `register()`).
+
+1. Copy or link it to `~/.hermes/plugins/wyoming-stt`.
+2. In `~/.hermes/config.yaml`:
+
+       plugins:
+         enabled: [wyoming-stt]
+       stt:
+         provider: wyoming
+         wyoming:
+           uri: tcp://127.0.0.1:10300   # optional, this is the default
+           timeout: 30                  # optional
+
+3. Restart Hermes.
+
+`WYOMING_STT_URI` / `WYOMING_STT_TIMEOUT` override the config values. Hermes's `model` and
+`prompt` are ignored (the server picks the model). Server errors come back as the error
+envelope; `is_available()` never touches the network, as Hermes requires.
+
 ## Python API
 
     from hermes_wyoming_stt.bridge import transcribe_file
@@ -45,10 +64,6 @@ Explicit arguments override environment variables.
     .venv/bin/python -m pytest -q
     WYOMING_STT_LIVE=1 .venv/bin/python -m pytest -q tests/test_live.py   # needs a live server
     .venv/bin/ruff check . && .venv/bin/ruff format --check .
-
-## Roadmap
-
-- Hermes plugin wrapping `WyomingSTTProvider` (deferred until the owner approves).
 
 ## License
 
