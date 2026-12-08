@@ -5,8 +5,12 @@ KEYS = {"success", "transcript", "provider", "error"}
 
 def test_success(fake_server, silence_wav):
     result = transcribe_file(silence_wav, uri=fake_server().uri, language="fr")
-    assert result == {"success": True, "transcript": "bonjour le monde",
-                      "provider": "wyoming", "error": None}
+    assert result == {
+        "success": True,
+        "transcript": "bonjour le monde",
+        "provider": "wyoming",
+        "error": None,
+    }
 
 
 def test_missing_file(tmp_path):

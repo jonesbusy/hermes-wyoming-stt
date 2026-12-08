@@ -116,5 +116,11 @@ def write_wav(path: Path, *, rate: int = 16000, channels: int = 1, seconds: floa
 
 
 @pytest.fixture
+def wav_file():
+    """Factory: wav_file(path, rate=..., channels=..., seconds=...) -> silent PCM16 WAV path."""
+    return write_wav
+
+
+@pytest.fixture
 def silence_wav(tmp_path: Path) -> Path:
     return write_wav(tmp_path / "silence.wav")

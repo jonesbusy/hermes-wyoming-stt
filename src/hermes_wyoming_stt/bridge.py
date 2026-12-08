@@ -31,8 +31,13 @@ def _envelope(success: bool, transcript: str = "", error: str | None = None) -> 
     return {"success": success, "transcript": transcript, "provider": "wyoming", "error": error}
 
 
-def transcribe_file(file_path: str | os.PathLike[str], *, uri: str | None = None,
-                    language: str | None = None, timeout: float | None = None) -> dict[str, Any]:
+def transcribe_file(
+    file_path: str | os.PathLike[str],
+    *,
+    uri: str | None = None,
+    language: str | None = None,
+    timeout: float | None = None,
+) -> dict[str, Any]:
     """Transcribe an audio file; never raises, always returns the envelope dict."""
     try:
         path = os.fspath(file_path)
@@ -42,8 +47,11 @@ def transcribe_file(file_path: str | os.PathLike[str], *, uri: str | None = None
             pcm = read_wav_pcm16_mono16k(path)
         else:
             pcm = to_pcm16_mono16k(path)
-        text = asyncio.run(transcribe_pcm(resolve_uri(uri), pcm, language=language,
-                                          timeout=resolve_timeout(timeout)))
+        text = asyncio.run(
+            transcribe_pcm(
+                resolve_uri(uri), pcm, language=language, timeout=resolve_timeout(timeout)
+            )
+        )
         return _envelope(True, transcript=text)
     except Exception as exc:
         return _envelope(False, error=str(exc) or type(exc).__name__)
@@ -72,7 +80,13 @@ class WyomingSTTProvider:
     def is_available(self) -> bool:
         return is_available(self.uri)
 
-    def transcribe(self, file_path: str | os.PathLike[str], *, model: str | None = None,
-                   language: str | None = None, **extra: Any) -> dict[str, Any]:
+    def transcribe(
+        self,
+        file_path: str | os.PathLike[str],
+        *,
+        model: str | None = None,
+        language: str | None = None,
+        **extra: Any,
+    ) -> dict[str, Any]:
         """Transcribe a file. ``model`` and ``extra`` are ignored (server picks the model)."""
         return transcribe_file(file_path, uri=self.uri, language=language, timeout=self.timeout)

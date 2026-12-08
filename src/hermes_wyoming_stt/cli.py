@@ -22,8 +22,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "transcribe":
-        result = transcribe_file(args.file, uri=args.uri, language=args.language,
-                                 timeout=args.timeout)
+        result = transcribe_file(
+            args.file, uri=args.uri, language=args.language, timeout=args.timeout
+        )
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result["success"] else 1
     uri = resolve_uri(args.uri)

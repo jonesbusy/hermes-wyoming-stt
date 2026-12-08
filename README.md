@@ -1,8 +1,12 @@
 # hermes-wyoming-stt
 
 A thin [Wyoming](https://github.com/OHF-Voice/wyoming) speech-to-text client: it sends an audio
-file to a running Wyoming ASR server (e.g. faster-whisper) and returns the transcript. It is meant
-as a bridge for Hermes later, but is **not integrated with Hermes yet**.
+file to a running Wyoming ASR server (e.g. faster-whisper) and returns the transcript.
+
+## Status
+
+- Not pushed; no remote yet.
+- Not integrated with Hermes yet.
 
 ## Requirements
 
@@ -23,28 +27,29 @@ as a bridge for Hermes later, but is **not integrated with Hermes yet**.
 `transcribe` exits 0 on success, 1 on failure. `check` exits 0 if the server is reachable.
 `python -m hermes_wyoming_stt` works too.
 
-From Python:
+## Configuration
 
-    from hermes_wyoming_stt.bridge import transcribe_file
-    result = transcribe_file("voice.ogg", language="fr")  # never raises
-
-## Environment
-
-- `WYOMING_STT_URI` — server URI (`tcp://host:port` or `host:port`), default `tcp://127.0.0.1:10300`
-- `WYOMING_STT_TIMEOUT` — total request timeout in seconds, default `30`
+- `WYOMING_STT_URI`: server URI (`tcp://host:port` or `host:port`), default `tcp://127.0.0.1:10300`
+- `WYOMING_STT_TIMEOUT`: total request timeout in seconds, default `30`
 
 Explicit arguments override environment variables.
 
-## Tests
+## Python API
+
+    from hermes_wyoming_stt.bridge import transcribe_file
+    result = transcribe_file("voice.ogg", language="fr")  # never raises
+    # {"success": bool, "transcript": str, "provider": "wyoming", "error": str | None}
+
+## Development
 
     .venv/bin/python -m pytest -q
     WYOMING_STT_LIVE=1 .venv/bin/python -m pytest -q tests/test_live.py   # needs a live server
+    .venv/bin/ruff check . && .venv/bin/ruff format --check .
 
-## Status
+## Roadmap
 
-- No Hermes integration yet.
-- No push, no remote.
+- Hermes plugin wrapping `WyomingSTTProvider` (deferred until the owner approves).
 
 ## License
 
-MIT (to be confirmed by the owner).
+MIT, pending owner confirmation.

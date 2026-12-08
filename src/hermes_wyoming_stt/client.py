@@ -29,8 +29,9 @@ def parse_uri(uri: str) -> tuple[str, int]:
     return parsed.hostname, port
 
 
-async def _run(host: str, port: int, pcm: bytes, language: str | None,
-               rate: int, width: int, channels: int) -> str:
+async def _run(
+    host: str, port: int, pcm: bytes, language: str | None, rate: int, width: int, channels: int
+) -> str:
     client = AsyncTcpClient(host, port)
     await client.connect()
     try:
@@ -38,7 +39,7 @@ async def _run(host: str, port: int, pcm: bytes, language: str | None,
         await client.write_event(AudioStart(rate=rate, width=width, channels=channels).event())
         step = rate * width * channels  # 1 second per chunk
         for i in range(0, len(pcm), step):
-            chunk = AudioChunk(rate=rate, width=width, channels=channels, audio=pcm[i:i + step])
+            chunk = AudioChunk(rate=rate, width=width, channels=channels, audio=pcm[i : i + step])
             await client.write_event(chunk.event())
         await client.write_event(AudioStop().event())
         while True:
@@ -54,17 +55,25 @@ async def _run(host: str, port: int, pcm: bytes, language: str | None,
             pass
 
 
-async def transcribe_pcm(uri: str, pcm: bytes, *, language: str | None = None,
-                         rate: int = 16000, width: int = 2, channels: int = 1,
-                         timeout: float = 30.0) -> str:
+async def transcribe_pcm(
+    uri: str,
+    pcm: bytes,
+    *,
+    language: str | None = None,
+    rate: int = 16000,
+    width: int = 2,
+    channels: int = 1,
+    timeout: float = 30.0,
+) -> str:
     """Send PCM audio to a Wyoming ASR server and return the transcript text."""
     host, port = parse_uri(uri)
     try:
         return await asyncio.wait_for(
-            _run(host, port, pcm, language, rate, width, channels), timeout=timeout)
+            _run(host, port, pcm, language, rate, width, channels), timeout=timeout
+        )
     except WyomingError:
         raise
-    except asyncio.TimeoutError:
+    except TimeoutError:
         raise WyomingError(f"timeout after {timeout:g}s talking to {host}:{port}") from None
     except OSError as exc:
         raise WyomingError(f"cannot reach {host}:{port}: {exc.strerror or exc}") from None

@@ -22,8 +22,21 @@ def to_pcm16_mono16k(path: str | os.PathLike[str]) -> bytes:
     ffmpeg = shutil.which("ffmpeg")
     if ffmpeg is None:
         raise AudioError("ffmpeg not found on PATH")
-    cmd = [ffmpeg, "-nostdin", "-loglevel", "error", "-i", path,
-           "-f", "s16le", "-ac", "1", "-ar", "16000", "-"]
+    cmd = [
+        ffmpeg,
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-i",
+        path,
+        "-f",
+        "s16le",
+        "-ac",
+        "1",
+        "-ar",
+        "16000",
+        "-",
+    ]
     try:
         proc = subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT)
     except subprocess.TimeoutExpired:
