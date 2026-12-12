@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "pip_requirements": { "enabled": false },
+  "pep621": { "enabled": true },
+  "lockFileMaintenance": { "enabled": false },
+  "labels": ["dependencies"],
+  "packageRules": [
+    {
+      "description": "Group GitHub Actions updates into one PR",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions"
+    },
+    {
+      "description": "Group Python dev dependency updates into one PR",
+      "matchManagers": ["pep621"],
+      "matchDepTypes": ["optional-dependencies"],
+      "groupName": "python dev dependencies"
+    }
+  ]
+}
